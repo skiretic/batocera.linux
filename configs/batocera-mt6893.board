@@ -28,8 +28,9 @@ BR2_LINUX_KERNEL_INTREE_DTS_NAME="mediatek/mt6893-retroid-rp4pro-drm-gpu-audio"
 # System
 BR2_TARGET_ROOTFS_SQUASHFS4_ZSTD=y
 
-# GPU
+# GPU: panfrost (GL) and panvk (Vulkan) from the PanVK v9 Mesa tree
 BR2_PACKAGE_BATOCERA_PANFROST_MESA3D=y
+BR2_PACKAGE_OVERRIDE_FILE="$(BR2_EXTERNAL_BATOCERA_PATH)/board/batocera/mediatek/mt6893/package-override.mk"
 BR2_PACKAGE_BATOCERA_WAYLAND_LABWC=y
 BR2_PACKAGE_BATOCERA_XWAYLAND=y
 

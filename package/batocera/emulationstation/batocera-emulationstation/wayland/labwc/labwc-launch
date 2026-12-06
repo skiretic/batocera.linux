@@ -9,6 +9,8 @@ LABWC_ENV_FILE="/userdata/system/.config/labwc/environment"
 [ "$XKB_DEFAULT_LAYOUT" = "en" ] && XKB_DEFAULT_LAYOUT="us"
 echo "XKB_DEFAULT_LAYOUT=$XKB_DEFAULT_LAYOUT" > "$LABWC_ENV_FILE"
 echo "XKB_DEFAULT_VARIANT=$XKB_DEFAULT_VARIANT" >> "$LABWC_ENV_FILE"
+# board defaults for the session environment
+[ -f /usr/share/labwc/environment ] && cat /usr/share/labwc/environment >> "$LABWC_ENV_FILE"
 
 # Allow startup from a user session where WAYLAND_DISPLAY is set,
 # e.g. to restart via /etc/init.d/S31emulationstation start
