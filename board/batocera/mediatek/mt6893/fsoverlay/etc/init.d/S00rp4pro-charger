@@ -1,0 +1,19 @@
+#!/bin/sh
+#
+# Off-mode charging: when LK started us because a charger was plugged in,
+# show the battery level until power is held (boot) or the charger is removed.
+#
+
+case "$1" in
+	start)
+		/usr/bin/rp4pro-charger
+		;;
+	stop|restart|status)
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}" >&2
+		exit 1
+		;;
+esac
+
+exit 0
