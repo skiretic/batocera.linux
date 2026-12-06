@@ -1,0 +1,7 @@
+images:
+  - name:   mt6893
+    family: mt6893
+    hardwares:
+      - name:   Pocket 4 Pro
+        vendor: Retroid
+        type:   handheld

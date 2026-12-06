@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# release the minimum clocks while suspended
+
+case "$1" in
+	suspend|hibernate)
+		/usr/bin/rp4pro-minfreq release
+		;;
+	resume|thaw)
+		/usr/bin/rp4pro-minfreq normal
+		;;
+esac
+
+exit 0

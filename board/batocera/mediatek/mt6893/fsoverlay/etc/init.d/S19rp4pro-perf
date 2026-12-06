@@ -1,0 +1,19 @@
+#!/bin/sh
+#
+# Stock "Normal" minimum clocks: CPU 1350/1335/1370 MHz, GPU 492 MHz.
+# The governor (batocera-power-mode) still raises them under load.
+#
+
+case "$1" in
+	start)
+		/usr/bin/rp4pro-minfreq normal
+		;;
+	stop|restart|status)
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}" >&2
+		exit 1
+		;;
+esac
+
+exit 0

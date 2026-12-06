@@ -1,0 +1,51 @@
+#!/bin/sh
+#
+# Power up the MT6893 connsys Wi-Fi and Bluetooth (vendor gen4m driver).
+# The firmware comes from /boot/firmware (see firmware/README.txt there).
+#
+
+log() { echo "rp4pro-wireless: $*" > /dev/kmsg 2>/dev/null; }
+
+step() {
+	timeout 60 modprobe "$@" || { log "modprobe $* failed"; return 1; }
+}
+
+waitfor() {
+	i=0
+	while [ ! -e "$1" ] && [ $i -lt $(($2 * 2)) ]; do sleep 0.5; i=$((i + 1)); done
+	[ -e "$1" ]
+}
+
+wifi_on() {
+	step conninfra || return 1
+	step connfem || return 1
+	step wmt_chrdev_wifi || return 1
+	step wlan_drv_gen4m_6893 autopower=0 || return 1
+	waitfor /dev/wmtWifi 10 || { log "no /dev/wmtWifi"; return 1; }
+	timeout 60 sh -c 'echo 1 > /dev/wmtWifi' || log "wifi power on returned $?"
+	waitfor /sys/class/net/wlan0 30 || { log "no wlan0"; return 1; }
+}
+
+bt_on() {
+	step btif_drv || return 1
+	step bt_drv_6893 || return 1
+	waitfor /sys/class/bluetooth/hci0 15 || log "no hci0"
+}
+
+case "$1" in
+	start)
+		if [ ! -e /boot/firmware/WIFI_RAM_CODE_soc3_0_1a_1.bin ]; then
+			log "no vendor firmware in /boot/firmware: Wi-Fi and Bluetooth stay off"
+			exit 0
+		fi
+		( wifi_on || log "Wi-Fi not up"; bt_on || log "Bluetooth not up" ) &
+		;;
+	stop|restart|status)
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}" >&2
+		exit 1
+		;;
+esac
+
+exit 0
