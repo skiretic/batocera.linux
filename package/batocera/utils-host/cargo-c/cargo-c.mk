@@ -11,4 +11,7 @@ CARGO_C_LICENSE_FILES = LICENSE
 
 HOST_CARGO_C_DEPENDENCIES = host-pkgconf host-rustc host-openssl
 
+# no Cargo.lock upstream: resolve the generated one for the declared rust-version
+HOST_CARGO_C_DL_ENV += CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
+
 $(eval $(host-cargo-package))
