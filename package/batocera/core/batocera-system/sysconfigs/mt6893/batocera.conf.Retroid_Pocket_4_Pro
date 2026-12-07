@@ -1,10 +1,10 @@
 # Retroid Pocket 4 Pro default values
 
 # default drm rotation
-display.rotate.DSI=3
+display.rotate.DSI=1
 
 # Wayland LabWC
-display.rotate.DSI-1=3
+display.rotate.DSI-1=1
 display.touchscreen.DSI-1=Hynitron cst3xx Touchscreen
 
 # s2idle, deepest SPM state by default (kernel)
