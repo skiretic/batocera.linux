@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+#
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+#
+# Retroid Pocket 4 Pro off-mode charging. The stock LK powers the handheld on
+# when a charger is plugged in while it is off and starts the kernel in its
+# "power off charging" mode. Like stock, show the battery level instead of
+# booting: hold power for 2 s to boot, unplug to power off.
+#
+# Exit 0: continue the normal boot. Does not return when it powers off.
+
+from __future__ import annotations
+
+import array
+import fcntl
+import os
+import select
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+CHOSEN = Path('/proc/device-tree/chosen')
+BOOT_CONF = Path('/boot/batocera-boot.conf')
+PSY = Path('/sys/class/power_supply')
+CPUFREQ = Path('/sys/devices/system/cpu/cpufreq')
+BACKLIGHT = Path('/sys/class/backlight')
+TTY = Path('/dev/tty1')
+KMSG = Path('/dev/kmsg')
+
+KEY_POWER = 116
+EV_KEY = 1
+EVENT = struct.Struct('llHHi')
+HOLD_TO_BOOT = 2.0
+SCREEN_ON = 15.0
+UNPLUGGED_POWEROFF = 3  # consecutive 5 s checks without a charger
+LK_BOOTMODE_KPOC = 8  # KERNEL_POWER_OFF_CHARGING_BOOT
+
+
+def log(msg: str) -> None:
+    try:
+        KMSG.write_text(f'rp4pro-charger: {msg}\n')
+    except OSError:
+        pass
+
+
+def read(path: Path) -> str:
+    try:
+        return path.read_bytes().decode(errors='replace').strip('\0\n ')
+    except OSError:
+        return ''
+
+
+def boot_conf(key: str) -> str:
+    result = subprocess.run(
+        ['batocera-settings-get', '-f', BOOT_CONF, key], capture_output=True, text=True, check=False
+    )
+    return result.stdout.strip()
+
+
+def lk_bootmode() -> int | None:
+    # MTK boot tag: u32 size, u32 tag, u32 bootmode, u32 boottype (little endian)
+    try:
+        tag = (CHOSEN / 'rp4pro,lk-boot').read_bytes()
+    except OSError:
+        return None
+    if len(tag) < 12:
+        return None
+    return struct.unpack_from('<I', tag, 8)[0]
+
+
+def charger_boot() -> bool:
+    forced = boot_conf('charger.mode')
+    if forced in ('force', 'off'):
+        log(f'charger.mode={forced}')
+        return forced == 'force'
+    # Our kernel copies LK's /chosen bootargs and boot tag (it replaces LK's
+    # device tree); without them there is no way to tell, so boot normally.
+    bootargs = read(CHOSEN / 'rp4pro,lk-bootargs').split()
+    if 'androidboot.mode=charger' in bootargs or 'androidboot.bootreason=usb' in bootargs:
+        return True
+    return lk_bootmode() == LK_BOOTMODE_KPOC
+
+
+def power_key_devices() -> list[int]:
+    fds: list[int] = []
+    EVIOCGBIT_KEY = 0x80604521  # EVIOCGBIT(EV_KEY, 96)
+    for path in sorted(Path('/dev/input').glob('event*')):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            continue
+        bits = array.array('B', bytes(96))
+        try:
+            fcntl.ioctl(fd, EVIOCGBIT_KEY, bits)
+        except OSError:
+            os.close(fd)
+            continue
+        if bits[KEY_POWER // 8] & (1 << (KEY_POWER % 8)):
+            fds.append(fd)
+        else:
+            os.close(fd)
+    return fds
+
+
+def charger_online() -> bool:
+    return any(read(supply / 'type') in ('USB', 'Mains') and read(supply / 'online') == '1' for supply in PSY.iterdir())
+
+
+def get_governors() -> dict[str, str]:
+    return {policy.name: read(policy / 'scaling_governor') for policy in CPUFREQ.glob('policy*')}
+
+
+def set_governors(governors: dict[str, str]) -> None:
+    for policy, governor in governors.items():
+        try:
+            (CPUFREQ / policy / 'scaling_governor').write_text(governor)
+        except OSError:
+            pass
+
+
+def backlight(on: bool) -> None:
+    for device in BACKLIGHT.glob('*'):
+        try:
+            (device / 'bl_power').write_text('0' if on else '4')
+        except OSError:
+            pass
+
+
+def draw() -> None:
+    capacity = read(PSY / 'battery' / 'capacity') or '?'
+    status = read(PSY / 'battery' / 'status') or 'Charging'
+    try:
+        with TTY.open('w') as tty:
+            tty.write('\033[2J\033[H\033[?25l' + '\n' * 12)
+            tty.write(f'        {status}  {capacity} %\n\n')
+            tty.write('        Hold power to start Batocera\n')
+    except OSError:
+        pass
+
+
+def main() -> int:
+    if not charger_boot():
+        return 0
+
+    log('charger boot: charge screen')
+    subprocess.run(['modprobe', '-a', 'rp4pro_battery', 'mt6360_charger', 'tcpci_mt6360'], check=False)
+    governors = get_governors()
+    set_governors(dict.fromkeys(governors, 'powersave'))
+    keys = power_key_devices()
+
+    screen_until = time.monotonic() + SCREEN_ON
+    pressed_at = None
+    unplugged = 0
+    draw()
+
+    while True:
+        timeout = 0.2 if pressed_at is not None else 5.0
+        ready, _, _ = select.select(keys, [], [], timeout)
+        now = time.monotonic()
+        for fd in ready:
+            try:
+                data = os.read(fd, EVENT.size * 64)
+            except OSError:
+                continue
+            for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
+                _, _, ev_type, code, value = EVENT.unpack_from(data, offset)
+                if ev_type != EV_KEY or code != KEY_POWER:
+                    continue
+                if value == 1:
+                    pressed_at = now
+                    backlight(True)
+                    draw()
+                    screen_until = now + SCREEN_ON
+                elif value == 0:
+                    pressed_at = None
+
+        if pressed_at is not None and now - pressed_at >= HOLD_TO_BOOT:
+            log('power key held: full boot')
+            set_governors(governors)
+            backlight(True)
+            return 0
+
+        if now >= screen_until:
+            backlight(False)
+        else:
+            draw()
+
+        unplugged = 0 if charger_online() else unplugged + 1
+        if unplugged >= UNPLUGGED_POWEROFF:
+            log('charger removed: power off')
+            os.sync()
+            subprocess.run(['poweroff', '-f'], check=False)
+            return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
