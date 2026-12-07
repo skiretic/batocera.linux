@@ -1,0 +1,15 @@
+3ds:
+  emulator: azahar
+  core:     azahar
+  options:
+    azahar_graphics_api: 2
+ps2:
+  emulator: armsx2
+  core:     armsx2
+  options:
+    armsx2_gfxbackend: 14
+psp:
+  emulator: ppsspp
+  core:     ppsspp
+  options:
+    gfxbackend: VULKAN
