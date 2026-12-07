@@ -1,0 +1,64 @@
+#!/bin/sh
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
+# Retroid Pocket 4 Pro minimum clocks: normal (stock Normal mode), release
+# (lowest, before suspend) or auto (normal in the balanced and highperformance
+# power modes, release in the others).
+
+CPUFREQ=/sys/devices/system/cpu/cpufreq
+GPU=/sys/class/devfreq/13000000.mali
+
+cpumin() {
+	[ -w "${CPUFREQ}/$1/scaling_min_freq" ] || return 0
+	v=$2
+	[ "${v}" = low ] && v=$(cat "${CPUFREQ}/$1/cpuinfo_min_freq")
+	echo "${v}" > "${CPUFREQ}/$1/scaling_min_freq"
+}
+
+gpumin() {
+	[ -w "${GPU}/min_freq" ] || return 0
+	v=$1
+	[ "${v}" = low ] && v=$(tr ' ' '\n' < "${GPU}/available_frequencies" | grep . | sort -n | head -n 1)
+	echo "${v}" > "${GPU}/min_freq"
+}
+
+case "$1" in
+	normal)
+		cpumin policy0 1350000
+		cpumin policy4 1335000
+		cpumin policy7 1370000
+		gpumin 492000000
+		;;
+	release)
+		for p in policy0 policy4 policy7; do cpumin ${p} low; done
+		gpumin low
+		;;
+	auto)
+		case "$(batocera-power-mode get)" in
+			balanced|highperformance) "$0" normal ;;
+			*) "$0" release ;;
+		esac
+		;;
+	*)
+		echo "Usage: $0 {normal|release|auto}" >&2
+		exit 1
+		;;
+esac

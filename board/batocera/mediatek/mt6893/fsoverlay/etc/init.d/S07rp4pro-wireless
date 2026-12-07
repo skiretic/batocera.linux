@@ -1,0 +1,43 @@
+#!/bin/sh
+# This file is part of The Batocera Linux Distribution (https://batocera.org).
+# Copyright (c) 2026 The Batocera Team.
+#
+# The Batocera Linux Distribution is free software: you can redistribute it
+# and/or modify it under the terms of the GNU Lesser General Public License
+# as published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# The Batocera Linux Distribution is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+# General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with The Batocera Linux Distribution. If not, see
+# <https://www.gnu.org/licenses/>.
+#
+# YOU MUST RETAIN THE LICENSE AND COPYRIGHT NOTICES ABOVE IN ANY
+# REDISTRIBUTED VERSION OF THIS FILE.
+
+# Load the MT6893 connsys Wi-Fi and Bluetooth drivers (vendor gen4m); the Wi-Fi
+# driver powers the chip on itself once loaded. The firmware comes from
+# /boot/firmware (see firmware/README.txt there).
+
+case "$1" in
+	start)
+		if [ ! -e /boot/firmware/WIFI_RAM_CODE_soc3_0_1a_1.bin ]; then
+			echo "rp4pro-wireless: no vendor firmware in /boot/firmware: Wi-Fi and Bluetooth stay off" > /dev/kmsg
+			exit 0
+		fi
+		# connsys power-up takes seconds: don't hold the boot for it
+		modprobe -a conninfra connfem wmt_chrdev_wifi wlan_drv_gen4m_6893 btif_drv bt_drv_6893 &
+		;;
+	stop|restart|status)
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}" >&2
+		exit 1
+		;;
+esac
+
+exit 0
