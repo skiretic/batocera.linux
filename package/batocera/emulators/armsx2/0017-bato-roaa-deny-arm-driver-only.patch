@@ -1,0 +1,38 @@
+GPU profile: key the ROAA destination-read rows on Arm's driver
+
+vk-mediatek-mali-roaa-destination-read and vk-arm-g57-roaa-destination-read
+mark BrokenRoaaDestinationRead for any driver on a Mali, but the defect is in
+Arm's proprietary blob. Mesa PanVK (VK_DRIVER_ID_MESA_PANVK) implements
+rasterization-order attachment access correctly and passes the dEQP-VK
+rasterization_order_attachment_access tests, yet on a MediaTek SoC it was
+sent down the barrier-per-primitive road. Both rows now require
+MobileGpuDriver::ArmProprietary; malisx2 reports Arm's driver ID, so its
+exemption is unchanged.
+
+Not yet sent upstream (ARMSX2/ARMSX2).
+
+diff --git a/pcsx2/GS/Renderers/Common/GSGPUDriverProfile.cpp b/pcsx2/GS/Renderers/Common/GSGPUDriverProfile.cpp
+index d8ca383..d727b8b 100644
+--- a/pcsx2/GS/Renderers/Common/GSGPUDriverProfile.cpp
++++ b/pcsx2/GS/Renderers/Common/GSGPUDriverProfile.cpp
+@@ -596,15 +596,16 @@ static constexpr std::array<DriverRule, 37> s_driver_rules = {{
+ 	// software-blended and needs a barrier per primitive. EmuCore/GS/ForceMaliFramebufferFetch lets
+ 	// a user on another MediaTek part lift it. MT6897 is exempt: measured, and the read is correct.
+ 	//
+-	// Both ROAA rows describe Arm's blob. malisx2 is exempt from them once it advertises the access
+-	// itself; a malisx2 pack that does not keeps the rows and gets the barrier road.
++	// Both ROAA rows describe Arm's blob, so they key on it and leave Mesa PanVK alone. malisx2 is
++	// exempt from them once it advertises the access itself; a malisx2 pack that does not keeps the
++	// rows and gets the barrier road.
+ 	{"vk-mediatek-mali-roaa-destination-read", MobileGpuApi::Vulkan, RuntimeGpuProfile::Mali,
+-		MobileGpuDriver::Unknown, MobileGpuArchitecture::Unknown, 0, 0, 0, {}, {}, 0, 0, false,
++		MobileGpuDriver::ArmProprietary, MobileGpuArchitecture::Unknown, 0, 0, 0, {}, {}, 0, 0, false,
+ 		Bug(DriverBug::BrokenRoaaDestinationRead), 0, true, MEASURED_SOC_MT6897, nullptr,
+ 		Malisx2Exemption::WithRoaaColorAccess},
+ 	// Mali-G57 across SoC vendors, so keyed on the model rather than the SoC.
+ 	{"vk-arm-g57-roaa-destination-read", MobileGpuApi::Vulkan, RuntimeGpuProfile::Mali,
+-		MobileGpuDriver::Unknown, MobileGpuArchitecture::Unknown, 57, 57, 0, {}, {}, 0, 0, false,
++		MobileGpuDriver::ArmProprietary, MobileGpuArchitecture::Unknown, 57, 57, 0, {}, {}, 0, 0, false,
+ 		Bug(DriverBug::BrokenRoaaDestinationRead), 0, false, nullptr, nullptr,
+ 		Malisx2Exemption::WithRoaaColorAccess},
+ 	{"vk-qualcomm-proprietary", MobileGpuApi::Vulkan, RuntimeGpuProfile::Adreno,
