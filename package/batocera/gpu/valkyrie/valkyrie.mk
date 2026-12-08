@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-VALKYRIE_VERSION = d3f720b7b8c6efb979f751850b1ba19465fbcb38
+VALKYRIE_VERSION = c58d5d9e7dc3ff346faa39df0014db08fda1ae86
 VALKYRIE_SITE = $(call github,skiretic,valkyrie,$(VALKYRIE_VERSION))
 VALKYRIE_LICENSE = MIT, SGI, Khronos
 VALKYRIE_LICENSE_FILES = \
@@ -34,6 +34,7 @@ HOST_VALKYRIE_CONF_OPTS = \
 	-Dinstall-precomp-compiler=true \
 	-Dplatforms= \
 	-Dprecomp-compiler=enabled \
+	-Dpanfrost-rust=false \
 	-Dglx=disabled \
 	-Dvulkan-drivers=
 
@@ -74,6 +75,7 @@ VALKYRIE_CONF_OPTS = \
 	-Dmesa-clc=system \
 	-Dprecomp-compiler=system \
 	-Dmicrosoft-clc=disabled \
+	-Dpanfrost-rust=false \
 	-Dgallium-va=disabled
 
 ifeq ($(BR2_PACKAGE_MESA3D_NEEDS_X11),y)
