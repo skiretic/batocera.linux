@@ -16,7 +16,7 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_BATOCERA_PATH)/board/batocera/fsoverlay $(BR2
 # Kernel: MT6891-Mainline based 7.3.4 with the Retroid Pocket 4 Pro tree (branch rp4pro-combined)
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
-BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="https://github.com/skiretic/rp4pro-linux/archive/75dad197b6415b888c0dc90b4ef2c60afeff0960.tar.gz"
+BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="https://github.com/skiretic/rp4pro-linux/archive/0f99cf70732f32c46c59c956197fbb487ce99084.tar.gz"
 BR2_KERNEL_HEADERS_7_3=y
 BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_BATOCERA_PATH)/board/batocera/mediatek/mt6893/linux_mt6893-defconfig.config"
