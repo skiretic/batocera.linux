@@ -222,6 +222,20 @@ class TestDevfreqPlugin:
         assert mock_dmc.read_text() == 'dmc_ondemand'
         assert mock_mpgpu.read_text() == '1'
 
+    @pytest.mark.launch_config_system_settings({'powermode': 'highperformance'})
+    def test_boosts_and_restores_a_mali_named_gpu(self, hook_context: HookContext, fake_fs: FakeFilesystem) -> None:
+        gpu = Path('/sys/class/devfreq/13000000.mali/governor')
+        _initialize_sysfs_governor(fake_fs, gpu, 'simple_ondemand')
+        plugin = DevfreqPlugin()
+
+        plugin.start(hook_context)
+
+        assert gpu.read_text() == 'performance'
+
+        plugin.stop(hook_context)
+
+        assert gpu.read_text() == 'simple_ondemand'
+
     @pytest.mark.parametrize('mock_gpu', ['performance'], indirect=True)
     @pytest.mark.launch_config_global_settings({'powermode': 'balanced'})
     def test_a_governor_set_at_boot_is_left_alone(self, hook_context: HookContext, mock_gpu: Path) -> None:

@@ -41,6 +41,7 @@ class Knob:
 
 KNOBS: Final = (
     Knob('sys/class/devfreq/*.gpu/governor', 'performance'),
+    Knob('sys/class/devfreq/*.mali/governor', 'performance'),
     Knob('sys/class/devfreq/*dmc*/governor', 'performance'),
     Knob('sys/class/mpgpu/scale_mode', '2', governed=False),
 )
