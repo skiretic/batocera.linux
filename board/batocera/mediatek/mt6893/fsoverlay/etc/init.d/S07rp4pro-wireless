@@ -21,12 +21,12 @@
 
 # Load the MT6893 connsys Wi-Fi and Bluetooth drivers (vendor gen4m); the Wi-Fi
 # driver powers the chip on itself once loaded. The firmware comes from
-# /boot/firmware (see firmware/README.txt there).
+# /boot/firmware, copied there by S05rp4pro-firmware (see firmware/README.txt).
 
 case "$1" in
 	start)
-		if [ ! -e /boot/firmware/WIFI_RAM_CODE_soc3_0_1a_1.bin ]; then
-			echo "rp4pro-wireless: no vendor firmware in /boot/firmware: Wi-Fi and Bluetooth stay off" > /dev/kmsg
+		if [ ! -e /boot/firmware/WIFI_RAM_CODE_soc3_0_1a_1.bin ] || [ ! -e /boot/firmware/mediatek/mt6893/WIFI ]; then
+			echo "rp4pro-wireless: firmware missing in /boot/firmware: Wi-Fi and Bluetooth stay off" > /dev/kmsg
 			exit 0
 		fi
 		# connsys power-up takes seconds: don't hold the boot for it
