@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-VALKYRIE_VERSION = 5effa617b215b8bd7399722a18354bb23cdfb91b
+VALKYRIE_VERSION = 04623b7aeab8c36a66e760ddfcb582102c274d6b
 VALKYRIE_SITE = $(call github,skiretic,valkyrie,$(VALKYRIE_VERSION))
 VALKYRIE_LICENSE = MIT, SGI, Khronos
 VALKYRIE_LICENSE_FILES = \
