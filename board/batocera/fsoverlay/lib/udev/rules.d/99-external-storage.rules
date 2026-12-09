@@ -1,6 +1,9 @@
 # This single rule detects all relevant storage hardware and passes it to the
 # single batocera-storage-udev script for intelligent handling using batocera-storage-manager
 
+# Devices marked UDISKS_IGNORE (such as internal storage) are left alone
+ENV{UDISKS_IGNORE}=="1", GOTO="external_storage_end"
+
 # ADD Events
 KERNEL=="sd*",     DRIVERS=="sbp2",    ACTION=="add",    RUN+="/usr/bin/batocera-storage-udev add %k %E{DEVTYPE}"
 KERNEL=="sd*",     SUBSYSTEM=="block", ACTION=="add",    RUN+="/usr/bin/batocera-storage-udev add %k %E{DEVTYPE}"
@@ -13,3 +16,5 @@ KERNEL=="sd*",                         ACTION=="remove", RUN+="/usr/bin/batocera
 KERNEL=="ub*",                         ACTION=="remove", RUN+="/usr/bin/batocera-storage-udev remove %k %E{DEVTYPE}"
 KERNEL=="mmcblk*",                     ACTION=="remove", RUN+="/usr/bin/batocera-storage-udev remove %k %E{DEVTYPE}"
 KERNEL=="nvme*",                       ACTION=="remove", RUN+="/usr/bin/batocera-storage-udev remove %k %E{DEVTYPE}"
+
+LABEL="external_storage_end"
